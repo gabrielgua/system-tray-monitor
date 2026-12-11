@@ -1,0 +1,16 @@
+.system-tray-monitor-box {
+	spacing: 5px;
+}
+
+.system-tray-monitor-icon {
+	width: 16px;
+	height: 16px;
+}
+
+.system-tray-monitor-gap {
+	margin-left: 6px;
+}
+
+.system-tray-monitor-label {
+	font-feature-settings: "tnum";
+}

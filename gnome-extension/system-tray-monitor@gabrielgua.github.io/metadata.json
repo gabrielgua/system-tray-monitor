@@ -1,0 +1,7 @@
+{
+	"uuid": "system-tray-monitor@gabrielgua.github.io",
+	"name": "System monitor tray",
+	"description": "Top-bar button for system-tray-monitor: CPU load, CPU temperature and RAM, opening the monitor popover with a single click.",
+	"shell-version": ["48", "49", "50"],
+	"url": "https://github.com/gabrielgua/system-tray-monitor"
+}
