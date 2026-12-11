@@ -50,7 +50,17 @@ for _ in $(seq 1 40); do
 	sleep 0.5
 done
 sleep 3
-WAYLAND_DISPLAY=ext-test GDK_BACKEND=wayland RUST_LOG=system_tray_monitor=debug "$REPO/src-tauri/target/release/system-tray-monitor" > "$T/app.log" 2>&1 &
+# Like a real session: the app runs under XWayland (it can place its own
+# window there). Mutter starts XWayland on demand and exports DISPLAY.
+xdisplay=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "imports.gi.GLib.getenv('DISPLAY') ?? ''" | sed -E "s/^\(true, '\"?//; s/\"?'\)\$//")
+xauth=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "imports.gi.GLib.getenv('XAUTHORITY') ?? ''" | sed -E "s/^\(true, '\"?//; s/\"?'\)\$//")
+if [ -n "$xdisplay" ]; then
+	echo "backend        x11 on XWayland $xdisplay"
+	XAUTHORITY="$xauth" DISPLAY="$xdisplay" WAYLAND_DISPLAY=ext-test GDK_BACKEND=x11 RUST_LOG=system_tray_monitor=debug "$REPO/src-tauri/target/release/system-tray-monitor" > "$T/app.log" 2>&1 &
+else
+	echo "backend        wayland (no XWayland: the popover can't be placed, so centering isn't tested)"
+	WAYLAND_DISPLAY=ext-test GDK_BACKEND=wayland RUST_LOG=system_tray_monitor=debug "$REPO/src-tauri/target/release/system-tray-monitor" > "$T/app.log" 2>&1 &
+fi
 app=$!
 sleep 6
 ev() { gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell --method org.gnome.Shell.Eval "const b = Main.panel.statusArea['$UUID']; $1"; }
@@ -75,6 +85,7 @@ click "$over"
 sleep 2
 echo "click button   open: $(is_open), focus: $(val "$focused") (expect true, system-tray-monitor)"
 shot 0 0 1280 720 popover.png
+echo "centered       button x $(val 'String(Math.round(b._centerX()))'), popover x $(val 'const r = b._popoverWindow().get_frame_rect(); String(Math.round(r.x + r.width / 2))') (expect equal, unless clamped at the screen edge)"
 click "$(val 'const r = b._popoverWindow().get_frame_rect(); [r.x + r.width / 2, r.y + 300].join(", ")')"
 sleep 0.8
 echo "click inside   open: $(is_open) (expect true)"
@@ -84,6 +95,7 @@ echo "click desktop  open: $(is_open) (expect false)"
 grep -q "companion extension registered" "$T/app.log" && echo "app            extension registered" || echo "app            extension NOT registered"
 grep -q "popover height" "$T/app.log" && echo "click          popover opened" || echo "click          popover did NOT open"
 grep -m1 "sensors:" "$T/app.log" | sed 's/^.*sensors:/sensors       /'
+grep -q "companion extension registered" "$T/app.log" || { echo "--- app log ---"; tail -15 "$T/app.log"; }
 kill $app $shell 2>/dev/null
 sleep 1
 errors=$(grep -E "JS ERROR|Gjs-CRITICAL|$UUID.*(Error|error)|system-tray-monitor:" "$T/shell.log" || true)

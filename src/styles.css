@@ -40,35 +40,6 @@ button {
 	box-sizing: border-box;
 }
 
-.entering {
-	animation: enter 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-}
-
-.leaving {
-	animation: leave 0.1s ease-in both;
-}
-
-@keyframes enter {
-	from {
-		opacity: 0;
-		transform: scale(0.88) translateY(-14px);
-	}
-}
-
-@keyframes leave {
-	to {
-		opacity: 0;
-		transform: scale(0.96) translateY(-6px);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.entering,
-	.leaving {
-		animation-duration: 0.01s;
-	}
-}
-
 .hdr {
 	display: flex;
 	align-items: center;
